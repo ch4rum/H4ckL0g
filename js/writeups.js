@@ -195,7 +195,7 @@ const WRITEUPS = [
     date:       "Jul 11, 2026",
     author:     "Ch4rum",
     image:      "writeups/htb/src/makesense/01_logo.png",
-    locked:     true,
+    locked:     false,
     excerpt:    "MakeSense is a Medium difficulty Linux machine chaining a hardcoded AES-GCM key in client-side JavaScript, stored XSS in WordPress post metadata, and CSRF to escalate to admin. RCE is achieved via malicious plugin upload, and root is gained by exploiting insecure Tesseract OCR processing with a heredoc injection for arbitrary file write.",
     tags:       ["wordpress", "aes-gcm", "javascript", "stored-xss", "csrf", "rce", "plugin-upload", "ocr", "tesseract", "file-write", "privesc"]
   },
