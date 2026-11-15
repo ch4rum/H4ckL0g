@@ -32,6 +32,34 @@ const WRITEUPS = [
     tags:       ["javascript", "api", "idor", "command-injection", "env-file", "credential-reuse", "kernel-exploit", "overlayfs", "cve"]
   },
   {
+    id:         "doubletake",
+    title:      "HackTheBox: DoubleTake",
+    category:   "htb",
+    platform:   "HackTheBox",
+    os:         "Linux",
+    difficulty: "Easy",
+    date:       "Nov 14, 2026",
+    author:     "Ch4rum",
+    image:      "writeups/htb/src/doubletake/01_logo.png",
+    locked:     false,
+    excerpt:    "DoubleTake is an Easy difficulty Linux machine chaining an OpenSSH musl authentication bypass (CVE-2026-123158) exploited via expect, Firefox-stored credential reuse for user access, and a Docker container escape via CVE-2026-41567 — poisoning the host's xz binary through a malicious tar upload to Zentara's AI-powered deploy pipeline and escaping via chroot() on /proc/1/root.",
+    tags:       ["openssh", "musl", "auth-bypass", "expect", "firefox-credentials", "base64", "credential-reuse", "ai-assistant", "docker", "supply-chain", "tar-poisoning", "container-escape", "chroot", "cve"]
+  },
+  {
+    id:         "dutybound",
+    title:      "HackTheBox: DutyBound",
+    category:   "htb",
+    platform:   "HackTheBox",
+    os:         "Linux",
+    difficulty: "Medium",
+    date:       "Oct 26, 2026",
+    author:     "Ch4rum",
+    image:      "writeups/htb/src/dutybound/01_logo.png",
+    locked:     true,
+    excerpt:    "DutyBound is a Medium difficulty Linux machine simulating an airport self-checkout kiosk. A crafted IATA BCBP boarding pass triggers blind SQL injection in PostgreSQL, leading to RCE via COPY TO PROGRAM as postgres. X11 socket access is abused with libXtst to inject keystrokes into another user's kiosk session for lateral movement. Root is achieved by exploiting a systemd PathModified trigger running eval on an unsanitized CSV field.",
+    tags:       ["kiosk", "bcbp", "iata", "sqli", "blind-sqli", "postgresql", "copy-to-program", "rce", "x11", "libxtst", "keystroke-injection", "lateral-movement", "systemd", "pathmodified", "eval-injection", "suid", "command-injection"]
+  },
+  {
     id:         "stream",
     title:      "HackTheBox: Stream",
     category:   "htb",
