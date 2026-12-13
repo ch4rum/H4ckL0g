@@ -167,7 +167,7 @@ const WRITEUPS = [
     date:       "Jul 25, 2026",
     author:     "Ch4rum",
     image:      "writeups/htb/src/connected/01_logo.png",
-    locked:     true,
+    locked:     false,
     excerpt:    "Connected is an Easy difficulty Linux machine hosting FreePBX 16.0.40.7. Initial access exploits an unauthenticated SQL injection in the Endpoint Manager module (CVE-2025-57819) chained into RCE via cron_jobs table write. Root is achieved by poisoning /etc/dahdi/init.conf — owned by asterisk — which is sourced by a root script triggered through an incron file-watch on the asterisk spool directory.",
     tags:       ["freepbx", "voip", "asterisk", "sqli", "auth-bypass", "rce", "cron-jobs", "incron", "file-watch", "config-poisoning", "source-injection", "cve"]
   },
