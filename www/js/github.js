@@ -2,17 +2,6 @@
 // Depends on: utils.js (renderMarkdown, parseCodeBlocks, restoreCodeBlocks)
 //             githubs.js (REPOS)
 
-// ── INFINITE SCROLL ──────────────────────────────────────────
-function initInfiniteScroll(type, loadMoreFn) {
-  const loadingEl = document.getElementById(`${type}-loading`);
-  if (!loadingEl) return null;
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => { if (entry.isIntersecting) loadMoreFn(); });
-  }, { threshold: 0.1 });
-  observer.observe(loadingEl);
-  return observer;
-}
-
 // ── LOAD & PARSE REPO MARKDOWN ───────────────────────────────
 const reposDataCache = {};
 
@@ -110,30 +99,35 @@ if (typeof REPOS !== 'undefined' && document.getElementById('repo-list')) {
       const btn = document.createElement('button');
       btn.className   = 'filter-btn' + (cat === 'all' ? ' active' : '');
       btn.dataset.filter = cat;
+      if (cat !== 'all') btn.style.setProperty('--tone', categoryTone(cat));
       btn.textContent = cat === 'all' ? 'All' : cat;
       repoFilterBar.appendChild(btn);
     });
   }
 
-  const repoList  = document.getElementById('repo-list');
-  const repoCount = document.getElementById('repo-count');
+  const repoList       = document.getElementById('repo-list');
+  const repoCount      = document.getElementById('repo-count');
+  const reposPagination = document.getElementById('repos-pagination');
   let currentRepoFilter = 'all', currentRepoPage = 1;
   const REPOS_PER_PAGE  = 5;
   const allReposList    = [...REPOS];
+  const REPO_SERIALS    = buildSerials(REPOS);
 
   async function renderReposPage() {
     const filtered   = currentRepoFilter === 'all' ? allReposList : allReposList.filter(r => r.category === currentRepoFilter);
-    const totalPages = Math.ceil(filtered.length / REPOS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / REPOS_PER_PAGE));
     const pageRepos  = filtered.slice((currentRepoPage - 1) * REPOS_PER_PAGE, currentRepoPage * REPOS_PER_PAGE);
 
     if (repoCount) repoCount.textContent = `(${filtered.length})`;
-    if (currentRepoPage === 1 && repoList) repoList.innerHTML = '';
+    if (repoList) repoList.innerHTML = '';
 
-    for (const repo of pageRepos) {
+    for (const [i, repo] of pageRepos.entries()) {
       const repoData = await window.loadRepoFromMarkdown(repo);
       const card = document.createElement('div');
       card.className = 'repo-card';
+      card.style.setProperty('--tone', categoryTone(repo.category));
       card.innerHTML = `
+        <span class="card-index">${hexIndex(REPO_SERIALS.get(repo.id))}</span>
         <div class="repo-left">
           <div class="repo-name">${repo.name}</div>
           <div class="repo-desc">${repo.desc}</div>
@@ -147,16 +141,13 @@ if (typeof REPOS !== 'undefined' && document.getElementById('repo-list')) {
       card.addEventListener('click', () => window.openModal(repo, repoData));
       repoList.appendChild(card);
     }
+    initReveal(repoList.children, 0.06, 5);
 
-    const d = document.getElementById('repos-loading');
-    if (d) d.style.display = currentRepoPage >= totalPages ? 'none' : 'block';
-  }
-
-  async function loadMoreRepos() {
-    const filtered   = currentRepoFilter === 'all' ? allReposList : allReposList.filter(r => r.category === currentRepoFilter);
-    const totalPages = Math.ceil(filtered.length / REPOS_PER_PAGE);
-    if (currentRepoPage < totalPages) { currentRepoPage++; await renderReposPage(); }
-    else { const d = document.getElementById('repos-loading'); if (d) d.style.display = 'none'; }
+    buildPagination(reposPagination, currentRepoPage, totalPages, page => {
+      currentRepoPage = page;
+      renderReposPage();
+      repoList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   if (repoFilterBar) {
@@ -172,7 +163,12 @@ if (typeof REPOS !== 'undefined' && document.getElementById('repo-list')) {
   }
 
   renderReposPage();
-  initInfiniteScroll('repos', loadMoreRepos);
+
+  const linkedId = new URLSearchParams(location.search).get('repo');
+  const linked   = linkedId && REPOS.find(r => r.id === linkedId);
+  if (linked) {
+    window.loadRepoFromMarkdown(linked).then(data => window.openModal(linked, data));
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -182,6 +178,7 @@ if (document.getElementById('repo-modal')) {
   let currentFileContent = '';
 
   window.openModal = function(repo, repoData) {
+    document.querySelector('#repo-modal .modal').style.setProperty('--tone', categoryTone(repo.category));
     document.getElementById('modal-title').innerHTML = `<span style="opacity:.5">~/</span>${repo.name}`;
     document.getElementById('modal-meta').innerHTML = `
       <span>${repoData.stars ? `★ ${repoData.stars} stars` : '★ private'}</span>
@@ -254,6 +251,9 @@ if (document.getElementById('repo-modal')) {
   window.closeModal = function() {
     document.getElementById('repo-modal').classList.remove('open');
     document.body.style.overflow = '';
+    if (new URLSearchParams(location.search).has('repo')) {
+      history.replaceState(null, '', location.pathname);
+    }
   };
 
   window.switchTab = function(name, btn) {
@@ -268,3 +268,110 @@ if (document.getElementById('repo-modal')) {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 }
+
+// ═══════════════════════════════════════════════════════════════
+// HERO DECK
+// ═══════════════════════════════════════════════════════════════
+(function initRepoDeck() {
+  const stage = document.getElementById('gh-stage');
+  const deck  = document.getElementById('gh-deck');
+  const label = document.getElementById('gh-panel-label');
+  const addr  = document.getElementById('gh-panel-addr');
+  if (!stage || !deck || typeof REPOS === 'undefined' || !REPOS.length) return;
+
+  const repos = [...REPOS];
+  for (let i = repos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [repos[i], repos[j]] = [repos[j], repos[i]]; }
+  repos.splice(12);
+  const esc = s => escapeHtml(String(s ?? ''));
+  const serials = buildSerials(REPOS);
+  deck.innerHTML = repos.map((r, i) => `
+    <article class="gh-box" data-i="${i}" style="--tone:${categoryTone(r.category)}" tabindex="-1">
+      <div class="gh-box-art">
+        <span class="gh-box-cat">${esc(r.category)}</span>
+        <span class="gh-box-idx">${hexIndex(serials.get(r.id))}</span>
+        <span class="gh-box-glyph">${esc((r.lang || '?').slice(0, 2))}</span>
+      </div>
+      <div class="gh-box-info">
+        <p class="gh-box-path">~/${esc(r.id)}</p>
+        <h3 class="gh-box-name">${esc(r.name)}</h3>
+        <p class="gh-box-desc">${esc(r.desc || '')}</p>
+        <p class="gh-box-meta"><span>${esc(r.lang || '')}</span>${r.date ? ' · ' + esc(r.date) : ''}</p>
+      </div>
+    </article>`).join('');
+
+  const boxes = [...deck.children];
+  const n = boxes.length;
+  let center = 0, timer = null;
+
+  const SIDE   = { 'pos-l': 'L', 'pos-hl': 'L', 'pos-c': 'C', 'pos-r': 'R', 'pos-r2': 'R', 'pos-h': 'R' };
+  const HIDDEN = { L: 'pos-hl', R: 'pos-h' };
+  const setPos = (b, pos, instant = false) => {
+    if (instant) b.classList.add('no-anim');
+    b.className = 'gh-box ' + pos + (instant ? ' no-anim' : '');
+    b.dataset.pos = pos;
+    if (instant) { void b.offsetWidth; b.classList.remove('no-anim'); }
+  };
+
+  function layout() {
+    boxes.forEach((b, i) => {
+      const off = ((i - center) % n + n) % n;
+      let pos = off === 0 ? 'pos-c' : off === 1 ? 'pos-r' : (off === 2 && n > 3) ? 'pos-r2' : off === n - 1 ? 'pos-l' : 'pos-h';
+      const old = b.dataset.pos;
+      if (pos === 'pos-h' && old && SIDE[old] === 'L') pos = 'pos-hl';
+      b.tabIndex = off === 0 ? 0 : -1;
+      clearTimeout(b._t);
+
+      const crossing = old && SIDE[old] !== 'C' && SIDE[pos] !== 'C' && SIDE[old] !== SIDE[pos];
+      if (!crossing) return setPos(b, pos, !old);
+      const hiddenNow = old === 'pos-h' || old === 'pos-hl';
+      if (hiddenNow) {
+        setPos(b, HIDDEN[SIDE[pos]], true);
+        requestAnimationFrame(() => setPos(b, pos));
+      } else {
+        setPos(b, HIDDEN[SIDE[old]]);
+        b._t = setTimeout(() => { setPos(b, HIDDEN[SIDE[pos]], true); requestAnimationFrame(() => setPos(b, pos)); }, 500);
+      }
+    });
+    const r = repos[center];
+    stage.style.setProperty('--tone', categoryTone(r.category));
+    if (label) label.textContent = `> repo[${String(center + 1).padStart(2, '0')}/${String(n).padStart(2, '0')}] :: ${r.category}`;
+    if (addr)  addr.textContent  = `0x${(0x7ff0 + center * 0x1a8).toString(16)} · ${(r.lang || 'bin').toLowerCase()}`;
+  }
+  const go   = i => { center = (i + n) % n; layout(); };
+  let walk = null;
+  function goTo(i) {
+    clearTimeout(walk);
+    const fwd = ((i - center) % n + n) % n, back = n - fwd;
+    if (!fwd) return;
+    const dir = fwd <= back ? 1 : -1;
+    let steps = Math.min(fwd, back);
+    deck.classList.toggle('is-fast', steps > 1);
+    const step = () => {
+      go(center + dir);
+      walk = setTimeout(--steps > 0 ? step : () => deck.classList.remove('is-fast'), steps > 0 ? 230 : 450);
+    };
+    step();
+  }
+  const play = () => { clearInterval(timer); if (n > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => { clearTimeout(walk); deck.classList.remove('is-fast'); go(center + 1); }, 5500); };
+
+  async function openRepo(i) {
+    if (typeof window.openModal !== 'function') return;
+    window.openModal(repos[i], await window.loadRepoFromMarkdown(repos[i]));
+  }
+  deck.addEventListener('click', e => {
+    const b = e.target.closest('.gh-box');
+    if (!b) return;
+    const i = +b.dataset.i;
+    i === center ? openRepo(i) : goTo(i);
+  });
+  deck.addEventListener('keydown', e => {
+    if (e.key === 'Enter') openRepo(center);
+    else if (e.key === 'ArrowRight') go(center + 1);
+    else if (e.key === 'ArrowLeft') go(center - 1);
+  });
+  stage.addEventListener('mouseenter', () => clearInterval(timer));
+  stage.addEventListener('mouseleave', play);
+
+  layout();
+  play();
+})();

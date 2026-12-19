@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://h4ckl0g.ch4rum.workers.dev/sitemap.xml

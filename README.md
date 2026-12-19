@@ -33,6 +33,12 @@ The site features:
 - CTF and platform writeups (HackTheBox, TryHackMe, PicoCTF)
 - Open source offensive security tools with in-browser code viewer
 - Fully client-side markdown rendering from `.md` files
+- Global terminal-style search: press `Ctrl K` or `/` on any page
+- Paginated listings, "On This Page" table of contents and reading progress
+- Every post, writeup and repo gets a fixed hex serial (`0x01`, `0x02`…) by publish date
+- Click-to-zoom images, terminal-style code blocks with line numbers, copyable section links
+- Related-entries carousel at the end of every article
+- RSS feed, custom 404 page and a `whoami` page
 
 > [!WARNING]
 >All content is for educational and authorized security research purposes only. Never use any technique or tool against systems you do not own or have explicit written permission to test.
@@ -43,26 +49,45 @@ The site features:
 
 ```
 H4ckL0g/
-├── index.html              # Main page (posts grid)
-├── github.html             # Repositories page
-├── post.html               # Single post reader
-├── writeup.html            # Single writeup reader
-├── style.css               # Global styles
+├── wrangler.jsonc          # Cloudflare Workers deploy config (publishes ./www)
+├── README.md · LICENSE
+├── docs/NOTES.md           # How to write posts/writeups in Markdown (callouts, images, tables…)
+├── tools/                  # Local helper scripts (gitignored, never published)
+├── worker/index.js         # Link previews: writes each post/writeup's title, description and
+│                           #   image into the HTML for Discord/WhatsApp/X bots (they skip JS)
 │
-├── js/
-│   ├── utils.js            # Shared: renderMarkdown, escapeHtml, code blocks
-│   ├── posts.js            # DATA: post metadata array
-│   ├── writeups.js         # DATA: writeup metadata array
-│   ├── githubs.js          # DATA: repository metadata array
-│   ├── main.js             # Logic: index.html (posts, writeups, repos, prompt)
-│   ├── github.js           # Logic: github.html (repo list, modal, MD parser)
-│   ├── post.js             # Logic: post.html (fetch & render post MD)
-│   └── writeup.js          # Logic: writeup.html (fetch & render writeup MD)
-│
-├── posts/
-├── writeups/
-└── github/
-    └── 0xLocal_code/       # .zip files for local-only tools
+└── www/                    # The published site: this folder is the site root,
+    │                       # so www/writeup.html is served as /writeup
+    ├── index.html              # Main page (posts grid)
+    ├── github.html             # Repositories page
+    ├── post.html               # Single post reader
+    ├── writeup.html            # Writeups list + single writeup reader
+    ├── whoami.html             # About page (stats, arsenal, activity, links)
+    ├── 404.html                # Terminal-style "not found" page
+    ├── style.css               # Global styles
+    ├── robots.txt              # Crawler rules + sitemap location
+    ├── sitemap.xml             # Every page, post and published writeup (for search engines)
+    ├── feed.xml                # RSS feed (newest posts + published writeups)
+    ├── _headers                # Cloudflare security headers
+    │
+    ├── js/
+    │   ├── utils.js            # Shared: renderMarkdown, pagination, TOC, typing prompt,
+    │   │                       #         Ctrl+K search, hex serials, meta tags
+    │   ├── posts.js            # DATA: post metadata array
+    │   ├── writeups.js         # DATA: writeup metadata array
+    │   ├── githubs.js          # DATA: repository metadata array
+    │   ├── whoami-profile.js   # DATA: whoami page (bio, certs, platforms, links, base64 images)
+    │   ├── main.js             # Logic: index.html (posts grid) + header search on every page
+    │   ├── github.js           # Logic: github.html (repo list, modal, MD parser)
+    │   ├── post.js             # Logic: post.html (fetch & render post MD)
+    │   ├── writeup.js          # Logic: writeup.html (list, filters, fetch & render writeup MD)
+    │   └── whoami.js           # Logic: whoami.html (stats and history built from the data files)
+    │
+    ├── posts/<category>/       # Post markdown files
+    ├── writeups/<category>/    # Writeup markdown files (htb, thm, ctfs, picoCTF…)
+    └── githubs/
+        ├── <category>/         # Repo README + files markdown
+        └── 0xLocal_code/       # .zip files for local-only tools
 ```
 
 ---
@@ -75,29 +100,45 @@ H4ckL0g is **100% static** — no server, no database, no build step.
 |-------|-----------|---------|
 | Structure | HTML5 | 4 pages, semantic markup |
 | Styling | CSS3 (custom vars) | Dark hacker theme, responsive |
-| Logic | Vanilla JS (ES2020) | Rendering, filtering, infinite scroll |
+| Logic | Vanilla JS (ES2020) | Rendering, filtering, pagination, search |
 | Content | Markdown `.md` files | Posts, writeups, repo READMEs |
-| Fonts | Google Fonts (VT323, JetBrains Mono) | Terminal aesthetic |
+| Fonts | Google Fonts (VT323, Share Tech Mono) | Terminal aesthetic |
+| Hosting | Cloudflare Workers (static assets) | Deploy + security headers |
 
 ### Script Load Order
 
 Each page loads only what it needs:
 
 ```
-index.html   → utils.js · posts.js · writeups.js · githubs.js · github.js · main.js
-github.html  → utils.js · githubs.js · github.js
+index.html   → utils.js · posts.js · main.js
+github.html  → utils.js · githubs.js · github.js · main.js
 post.html    → utils.js · posts.js · post.js
-writeup.html → utils.js · writeups.js · writeup.js
+writeup.html → utils.js · writeups.js · writeup.js · main.js
+whoami.html  → utils.js · whoami-profile.js · posts.js · writeups.js · githubs.js · whoami.js
 ```
+
+> [!NOTE]
+> Data files (`posts.js`, `writeups.js`, `githubs.js`) must load **before** the logic that uses them. The `Ctrl K` search loads any data file a page is missing on its own.
 
 ### Markdown Rendering
 
-Content lives in `.md` files fetched at runtime. `utils.js` provides `renderMarkdown()` which handles:
+Content lives in `.md` files fetched at runtime. `utils.js` provides `renderMarkdown()` which handles (full writing guide with examples and limits: [`docs/NOTES.md`](docs/NOTES.md)):
 - Headings, bold, italic, inline code
 - Fenced code blocks with copy button and syntax label
 - Blockquotes, horizontal rules, images, links
 - Ordered and unordered lists
 - **Markdown tables** (`markdown-table` CSS class)
+- **Callouts**, same syntax as GitHub:
+
+```markdown
+> [!NOTE]
+> Useful context.
+
+> [!WARNING]
+> Only run this against lab machines.
+```
+
+Available types: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`.
 
 ---
 
@@ -130,53 +171,57 @@ Then open `http://localhost:3333`.
 
 ### New Post
 
-1. Add an entry to `js/posts.js`:
+1. Add an entry to `www/js/posts.js`:
 
 ```js
 {
   id:       "my-post-slug",
   title:    "My Post Title",
   category: "malware",          // malware | hacking | networks | osint
-  date:     "June 1, 2026",
-  author:   "Ch4rum",           // or "" for local
+  date:     "Jun 01, 2026",     // "Mmm DD, YYYY": used for ordering and the 0x serial
+  author:   "Ch4rum",
   reading:  "7 min",
-  image:    "https://...",
+  image:    "https://...",      // URL or local path
   excerpt:  "Short description shown on the card."
-}
+},
 ```
 
-2. Create `posts/malware/my-post-slug.md` with your content.
+2. Create `www/posts/<category>/my-post-slug.md` with your content (e.g. `www/posts/malware/my-post-slug.md`).
+3. Add the post URL to `sitemap.xml` and `feed.xml`.
 
 ---
 
 ### New Writeup
 
-1. Add an entry to `js/writeups.js`:
+1. Add an entry to `www/js/writeups.js`:
 
 ```js
 {
   id:         "machine-name",
   title:      "Platform: MachineName",
-  category:   "htb",                // htb | tryhackme | ctf | vulnhub | pico
-  platform:   "HackTheBox",
-  os:         "Linux",              // Linux | Windows | "empty"
+  category:   "htb",                // folder inside writeups/: htb | thm | ctfs | picoCTF…
+  platform:   "HackTheBox",         // HackTheBox | TryHackMe | …
+  os:         "Linux",              // Linux | Windows | "" (none)
   difficulty: "Easy",               // Easy | Medium | Hard | Insane
-  date:       "June 5, 2026",
-  author:     "Ch4rum",             // or "" for local
-  image:      "https://...",
-  locked:     false,                 // true = not open
+  date:       "Jun 05, 2026",       // "Mmm DD, YYYY": used for ordering and the 0x serial
+  author:     "Ch4rum",
+  image:      "https://...",        // URL or local path
+  locked:     false,                // true = still active, content hidden
+  achievement: "https://labs.hackthebox.com/achievement/machine/<user>/<machine>",  // optional: share link, shown at the end
   excerpt:    "Brief description of the machine.",
-  tags:       ["",""]               // topics/tech usados, ej: ["kerberos","xss","rce"]
+  tags:       ["kerberos", "xss", "rce"]   // techniques/tech used
 },
 ```
 
-2. Create `writeups/htb/machine-name.md` with your walkthrough.
+2. Create `www/writeups/<category>/machine-name.md` with your walkthrough (e.g. `www/writeups/htb/machine-name.md`). Paths written inside the data files and the markdown (images like `writeups/htb/src/...`) stay relative to the site root, without `www/`.
+3. `sitemap.xml` and `feed.xml` are regenerated on every commit (local `tools/sitemap.py` via a git pre-commit hook). Locked writeups are already in the sitemap; they enter the RSS feed once you set `locked: false`.
+4. Its `tags` show up as clickable chips that open the writeups list filtered by that tag.
 
 ---
 
 ### New Repository
 
-1. Add an entry to `js/githubs.js`:
+1. Add an entry to `www/js/githubs.js`:
 
 ```js
 {
@@ -185,14 +230,20 @@ Then open `http://localhost:3333`.
   category:  "hacking",
   githubUrl: "https://github.com/ch4rum/tool-name",  // or "" for local
   lang:      "Python",
+  date:      "Jun 10, 2026",    // "Mmm DD, YYYY": used for ordering and the 0x serial
   desc:      "Short description shown on the card."
-}
+},
 ```
 
-2. Create `github/hacking/Tool-Name.md`.
+2. Create `www/githubs/<category>/Tool-Name.md` (e.g. `www/githubs/hacking/Tool-Name.md`).
 
+> For local-only tools (no GitHub URL), place a `Tool-Name.zip` in `www/githubs/0xLocal_code/`.
 
-> For local-only tools (no GitHub URL), place a `Tool-Name.zip` in `github/0xLocal_code/`.
+---
+
+### Whoami page
+
+Edit `www/js/whoami-profile.js` (status, intro, about text, focus, operating systems, arsenal, certifications, platform profiles, contact links; images go as base64 in its `IMAGES` block: `tools/img64.sh badge.png ejpt` writes it there as `ejpt`, then use `image: "ejpt"`). Empty fields are hidden. Stats, capabilities by kill-chain phase (from writeup tags), operations, research categories and latest repos are computed automatically from the other data files.
 
 ---
 

@@ -3,7 +3,7 @@
   {
     id:         "",
     title:      "",
-    category:   "",            // htb | tryhackme | ctf | vulnhub | pico
+    category:   "",            // folder in writeups/: htb | thm | ctfs | picoCTF | dokerlabs
     platform:   "",
     os:         "",            // Linux | Windows | "empty"
     difficulty: "",            // Easy | Medium | Hard | Insane
@@ -11,6 +11,7 @@
     author:     "",            // or "" for local
     image:      "",
     locked:     false          // true = not open
+    achievement: "",           // share link, e.g. HTB achievement URL (shown at the end)
     excerpt:    "",
     tags:       []             // topics/tech usados, ej: ["kerberos","xss","rce"]
   },
@@ -28,6 +29,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/twomillion/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/547",
     excerpt:    "TwoMillion is an Easy difficulty Linux box released to celebrate 2 million HackTheBox users. It features the old HTB platform with a hackable invite code, API role escalation via IDOR, command injection in the admin VPN endpoint, plaintext credentials in a .env file, and privilege escalation via CVE-2023-0386 (OverlayFS kernel exploit).",
     tags:       ["javascript", "api", "idor", "command-injection", "env-file", "credential-reuse", "kernel-exploit", "overlayfs", "cve"]
   },
@@ -42,6 +44,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/doubletake/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/1018",
     excerpt:    "DoubleTake is an Easy difficulty Linux machine chaining an OpenSSH musl authentication bypass (CVE-2026-123158) exploited via expect, Firefox-stored credential reuse for user access, and a Docker container escape via CVE-2026-41567 — poisoning the host's xz binary through a malicious tar upload to Zentara's AI-powered deploy pipeline and escaping via chroot() on /proc/1/root.",
     tags:       ["openssh", "musl", "auth-bypass", "expect", "firefox-credentials", "base64", "credential-reuse", "ai-assistant", "docker", "supply-chain", "tar-poisoning", "container-escape", "chroot", "cve"]
   },
@@ -56,6 +59,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/dutybound/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/999",
     excerpt:    "DutyBound is a Medium difficulty Linux machine simulating an airport self-checkout kiosk. A crafted IATA BCBP boarding pass triggers blind SQL injection in PostgreSQL, leading to RCE via COPY TO PROGRAM as postgres. X11 socket access is abused with libXtst to inject keystrokes into another user's kiosk session for lateral movement. Root is achieved by exploiting a systemd PathModified trigger running eval on an unsanitized CSV field.",
     tags:       ["kiosk", "bcbp", "iata", "sqli", "blind-sqli", "postgresql", "copy-to-program", "rce", "x11", "libxtst", "keystroke-injection", "lateral-movement", "systemd", "pathmodified", "eval-injection", "suid", "command-injection"]
   },
@@ -70,6 +74,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/stream/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/990",
     excerpt:    "Stream is a Medium difficulty Linux machine built around a Kafka/ClickHouse data pipeline. JVM heapdump via Spring Boot Actuator leaks HikariCP credentials. In-band XXE through the AIDX ingest endpoint exfiltrates files via ClickHouse. Kafka SASL credentials lead to SSH; a protected topic holds a bcrypt hash cracked to pivot users. Root is achieved by overwriting a Python formatter via ClickHouse File engine, exploited by a root systemd timer processing the DLQ.",
     tags:       ["spring-boot", "actuator", "heapdump", "jvm", "vhost-fuzzing", "xxe", "kafka", "clickhouse", "sasl", "bcrypt", "john", "proc-cmdline", "file-engine", "systemd-timer", "dlq", "suid", "credential-reuse", "pipeline-abuse"]
   },
@@ -84,6 +89,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/touch/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/987",
     excerpt:    "Touch is an Easy difficulty Windows machine and direct sequel to Layover. A Nexion DeviceHub API leaks a device serial used as password; the dashboard exposes kiosk credentials in JavaScript. Kiosk escape chains a controlled scanner error to open Edge outside the sandbox, then navigates the filesystem to a cmd shell. Root is achieved by uploading a MySQL UDF DLL (lib_mysqludf_sys_64.dll) via hardcoded root credentials found in a maintenance .bat script, executing commands as NT AUTHORITY\\SYSTEM.",
     tags:       ["api-enumeration", "javascript", "rdp", "kiosk-escape", "sandbox-escape", "edge-browser", "filesystem", "nodejs", "typescript", "hardcoded-creds", "mysql", "udf", "sys-exec", "dll", "system", "cross-machine"]
   },
@@ -98,6 +104,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/layover/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/984",
     excerpt:    "Layover is a Medium difficulty Linux machine set in an airport environment. WiFi monitor mode captures plaintext HTTP credentials over an open network. Craft CMS 5.9.8 is exploited via an authenticated blind RCE gadget chain (CVE-2026-28695). Post-exploitation decrypts Yii2-encrypted DB credentials for SSH access, and root is gained by abusing a CUPS IPP local token hijack (CVE-2026-34990) to write a sudoers entry.",
     tags:       ["wifi", "monitor-mode", "airmon-ng", "tcpdump", "pcap", "http-cleartext", "craftcms", "yii2", "gadget-chain", "blind-rce", "aes-cbc", "hkdf", "credential-decryption", "mysql", "cups", "ipp", "lpadmin", "sudoers", "cve"]
   },
@@ -112,6 +119,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/management/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/981",
     excerpt:    "Management is an Easy difficulty Linux machine exploiting a pre-auth Java deserialization regression in OpenAM 16.0.5 (CVE-2026-33439) via jato.clientSession for initial RCE. Lateral movement chains GLPI MySQL credentials, XChaCha20-Poly1305 decryption (nonce-as-AAD), and LDAP password reuse to gain user access. Root is achieved by abusing a sudo rdiff-backup wildcard with --remote-schema for arbitrary file read.",
     tags:       ["openam", "java-deserialization", "gadget-chain", "rce", "cve", "glpi", "mysql", "xchacha20", "sodium", "ldap", "credential-reuse", "rdiff-backup", "sudo", "wildcard", "arbitrary-file-read", "yescrypt"]
   },
@@ -126,6 +134,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/danglingtree/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/936",
     excerpt:    "DanglingTree is a Medium difficulty Windows machine chaining WAC remote privilege escalation (CVE-2026-26119), SmarterMail auth bypass (WT-2026-0001), .NET DLL reverse engineering for credential decryption, DPAPI cmdkey abuse, ForceChangePassword, and a novel ADCS attack: creating a dangling ESC1 certificate template via LDAP to exploit an already-published CA name and obtain the Administrator NTLM hash via PKINIT.",
     tags:       ["smb", "guest-share", "wac", "cve", "rce", "smartermail", "wt-2026-0001", "auth-bypass", "port-forwarding", "dotnet", "dll-reversing", "hardcoded-key", "runascs", "dpapi", "cmdkey", "forcechangepassword", "bloodyad", "adcs", "esc1", "dangling-templates", "ldap", "certipy", "pkinit", "strong-certificate-mapping", "ntlm", "active-directory"]
   },
@@ -140,6 +149,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/cohort/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/933",
     excerpt:    "Cohort is an Easy difficulty Linux machine featuring a data analytics portal with SSRF in its source registration endpoint. Decimal IP bypass reveals internal services including a Marimo notebook server vulnerable to unauthenticated RCE via WebSocket (CVE-2026-39987). Root is achieved by exploiting a TOCTOU race condition in PackageKit via the Pack2TheRoot exploit (CVE-2026-41651).",
     tags:       ["ssrf", "ip-bypass", "internal-discovery", "marimo", "websocket", "rce", "packagekit", "toctou", "race-condition", "lpe", "pack2theroot", "cve"]
   },
@@ -154,6 +164,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/darkzeroreturns/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/930",
     excerpt:    "DarkZeroReturns is a Hard difficulty machine combining Linux/Gitea with a dual-forest Active Directory environment. The chain spans Handlebars SSTI for RCE, bcrypt credential cracking, a Gitea Actions notifier bug (CVE-2026-22555) for CI/CD abuse as svc-runner, CREATE_CHILD + ksu for local root, and an inter-forest golden ticket with extra-SID injection granting SeBackupPrivilege to DCSync darkzero.htb and capture the Administrator flag.",
     tags:       ["ssti", "handlebars", "nodejs", "rce", "mysql", "bcrypt", "kerberos", "ccache", "gitea", "gitea-actions", "ci-cd", "cve", "active-directory", "create-child", "ksu", "bloodyad", "chisel", "socks", "golden-ticket", "extra-sid", "forest-trust", "sebackupprivilege", "dcsync", "pass-the-hash", "impacket"]
   },
@@ -168,6 +179,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/connected/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/906",
     excerpt:    "Connected is an Easy difficulty Linux machine hosting FreePBX 16.0.40.7. Initial access exploits an unauthenticated SQL injection in the Endpoint Manager module (CVE-2025-57819) chained into RCE via cron_jobs table write. Root is achieved by poisoning /etc/dahdi/init.conf — owned by asterisk — which is sourced by a root script triggered through an incron file-watch on the asterisk spool directory.",
     tags:       ["freepbx", "voip", "asterisk", "sqli", "auth-bypass", "rce", "cron-jobs", "incron", "file-watch", "config-poisoning", "source-injection", "cve"]
   },
@@ -182,6 +194,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/helix/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/894",
     excerpt:    "Helix is a Medium difficulty Linux machine combining industrial automation with data pipeline exploitation. Initial access abuses Apache NiFi's H2 JDBC URL code injection (CVE-2023-34468) to get a reverse shell. Privilege escalation manipulates an OPC-UA industrial server via python-asyncua to push reactor parameters into a maintenance window, triggering helixsvc to enable a root sudo command.",
     tags:       ["apache-nifi", "h2-jdbc", "code-injection", "rce", "opc-ua", "ics", "scada", "asyncua", "industrial", "sudo", "daemon-abuse", "cve"]
   },
@@ -196,6 +209,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/orion/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/945",
     excerpt:    "Orion is an Easy difficulty Linux machine hosting a CraftCMS 5.6.16 instance vulnerable to unauthenticated PHP deserialization (CVE-2025-32432), achieving RCE. Credentials extracted from config files expose database hashes, and privilege escalation abuses an authentication bypass in GNU inetutils telnetd 2.7 (CVE-2026-24061) via USER environment variable manipulation.",
     tags:       ["craftcms", "deserialization", "php", "rce", "mysql", "telnetd", "auth-bypass", "port-forwarding", "cve"]
   },
@@ -209,7 +223,8 @@ const WRITEUPS = [
     date:       "Jul 19, 2026",
     author:     "Ch4rum",
     image:      "writeups/htb/src/bedside/01_logo.png",
-    locked:     true,
+    locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/927",
     excerpt:    "Bedside is a Medium difficulty Linux machine built around a medical research PDF processing pipeline. Initial access abuses pdfminer.six insecure pickle deserialization (CVE-2025-64512) via a crafted PDF upload. Lateral movement exploits a path traversal in esm.sh (CVE-2025-59341) to steal an SSH private key. Root is achieved by planting a malicious PyTorch checkpoint that executes arbitrary code via torch.load() under a sudo rule.",
     tags:       ["vhost-fuzzing", "pdfminer", "pickle", "deserialization", "rce", "lfi", "path-traversal", "ssh", "pytorch", "torch-load", "sudo", "nosuid", "cve"]
   },
@@ -224,6 +239,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/makesense/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/918",
     excerpt:    "MakeSense is a Medium difficulty Linux machine chaining a hardcoded AES-GCM key in client-side JavaScript, stored XSS in WordPress post metadata, and CSRF to escalate to admin. RCE is achieved via malicious plugin upload, and root is gained by exploiting insecure Tesseract OCR processing with a heredoc injection for arbitrary file write.",
     tags:       ["wordpress", "aes-gcm", "javascript", "stored-xss", "csrf", "rce", "plugin-upload", "ocr", "tesseract", "file-write", "privesc"]
   },
@@ -238,6 +254,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/paperwork/01_logo.png",
     locked:     true,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/921",
     excerpt:    "Paperwork is an Easy difficulty Linux machine themed around network printing and document archiving. A static web portal exposes an onboarding document with plaintext root credentials, granting direct SSH access as root. A custom LPD service with a downloadable processor binary serves as a deliberate decoy.",
     tags:       ["lpd", "enumeration", "plaintext-credentials", "credential-reuse", "ssh", "osint", "rabbit-hole"]
   },
@@ -252,6 +269,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/reactor/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/900",
     excerpt:    "Reactor is an Easy difficulty Linux machine hosting a Next.js 15.0.3 application vulnerable to unauthenticated RCE via React Server Components (CVE-2025-55182). Credentials extracted from a SQLite database lead to SSH access, and privilege escalation abuses a Node.js V8 Inspector process running as root via SSH port forwarding.",
     tags:       ["nextjs", "rce", "react-server-components", "sqlite", "ssh", "port-forwarding", "nodejs", "v8-inspector", "cve"]
   },
@@ -265,7 +283,8 @@ const WRITEUPS = [
     date:       "Jul 02, 2026",
     author:     "Ch4rum",
     image:      "writeups/htb/src/enigma/01_logo.png",
-    locked:     true,
+    locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/915",
     excerpt:    "Enigma is an Easy difficulty Linux machine simulating a corporate environment. An exposed NFS share leaks onboarding credentials, which chain through Roundcube webmail and OpenSTAManager (CVE-2026-38751) to achieve RCE. Privilege escalation abuses OliveTin via command injection through its gRPC-Web API.",
     tags:       ["nfs", "credential-reuse", "roundcube", "openstamanager", "file-upload", "rce", "bcrypt", "grpc", "olivetin", "command-injection", "cve"]
   },
@@ -280,6 +299,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/cctv/01_logo.png",
     locked:     false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/847",
     excerpt:    "CCTV is an Easy difficulty Linux machine hosting a ZoneMinder instance vulnerable to blind SQL injection (CVE-2024-51482). Credentials extracted from the database lead to RCE via command injection in a misconfigured motionEye service running as root.",
     tags:       ["sqli", "blind-sqli", "zoneminder", "motioneye", "command-injection", "rce", "cve"]
   },
@@ -294,6 +314,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/htb/src/kobold/01_logo.png",
     locked:      false,
+    achievement: "https://labs.hackthebox.com/achievement/machine/980565/856",
     excerpt:    "Kobold is an Easy difficulty Linux machine built around AI tooling infrastructure. Initial foothold exploits an unauthenticated RCE in MCPJam Inspector via a crafted MCP server payload (CVE-2026-23744). Privilege escalation abuses Docker group membership to mount the host filesystem and read the root flag.",
     tags:       ["vhost-fuzzing", "mcp", "command-injection", "rce", "docker", "docker-escape", "cve"]
   },
@@ -308,6 +329,7 @@ const WRITEUPS = [
     author:     "Ch4rum",
     image:      "writeups/thm/src/library/01_logo.png",
     locked:     false,
+    achievement: "https://tryhackme.com/room/bsidesgtlibrary?utm_campaign=social_share&utm_medium=social&utm_content=share-completed-room&utm_source=copy&share_date=2026-12-18&sharerId=68824f54fa5d4c358e3d1fd5",
     excerpt:    "Library is an Easy difficulty Linux room from TryHackMe created for the FIT and BSides Guatemala CTF. A username is discovered through web enumeration and robots.txt hints at rockyou.txt for SSH brute-forcing. Privilege escalation abuses a sudo rule allowing execution of a user-writable Python script as root.",
     tags:       ["enumeration", "robots.txt", "hydra", "ssh-bruteforce", "sudo", "python", "script-abuse", "lpe"]
   },

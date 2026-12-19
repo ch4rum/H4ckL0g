@@ -6,18 +6,21 @@ const meta      = POSTS.find(p => p.id === id);
 const container = document.getElementById('post-container');
 
 if (!meta) {
-  container.innerHTML = `
-    <div class="post-header">
-      <a href="index.html" class="back-link">← Back to home</a>
-      <h1 class="post-title">Post not found</h1>
-      <p>The article you're looking for doesn't exist or was removed.</p>
-    </div>`;
+  location.replace(`404.html?from=${encodeURIComponent(location.pathname + location.search)}`);
 } else {
-  document.title = '💀 ' + meta.title + ' - H4ckL0g';
+  document.title = meta.title + ' - H4ckL0g';
 
     fetch(`posts/${meta.category}/${meta.id}.md`)
     .then(res => res.ok ? res.text() : Promise.reject())
     .then(md => {
+      updateMetaTags({
+        title:       meta.title + ' - H4ckL0g',
+        description: meta.excerpt,
+        image:       meta.image,
+        url:         `${window.location.origin}${window.location.pathname}?id=${meta.id}`,
+        type:        'article'
+      });
+
       container.innerHTML = `
         <div class="post-header">
           <a href="index.html" class="back-link">← Back to home</a>
@@ -42,7 +45,15 @@ if (!meta) {
 
       setTimeout(() => {
         document.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+        document.getElementById('toc-sidebar')?.style.setProperty('--tone', categoryTone(meta.category));
         buildTOC(meta.title, '#post-body', 'index.html');
+        addHeadingAnchors(document.getElementById('post-body'));
+        renderRelatedCarousel(container, pickRelated(POSTS, meta, p => p.category === meta.category ? 2 : 0)
+          .map(p => ({
+            href: `post.html?id=${p.id}`, img: p.image, title: p.title, date: p.date,
+            label: p.category, tone: categoryTone(p.category)
+          })));
+        initReveal(document.getElementById('post-body').querySelectorAll(':scope > h2, :scope > pre, :scope > table, :scope > blockquote, :scope img'), 0.05, 2);
       }, 100);
     })
     .catch(() => {
@@ -75,12 +86,13 @@ function buildTOC(pageTitle, contentSel, backHref) {
     <div class="toc-header">
       <span class="toc-icon">≡</span>
       <span class="toc-title-label">On This Page</span>
+      <span class="toc-progress-pct">0%</span>
     </div>
     <ul class="toc-list" id="toc-list-inner">`;
 
   headings.forEach(h => {
     const level  = parseInt(h.tagName[1]);
-    const indent = level === 1 ? '' : level === 2 ? 'toc-l2' : 'toc-l3';
+    const indent = level <= 2 ? '' : 'toc-l3';
     const text   = h.textContent.replace(/^[#/]+ */, '').trim();
     html += `<li class="toc-item ${indent}">
       <a href="#${h.id}" class="toc-link" title="${text}">${text}</a>
@@ -90,26 +102,8 @@ function buildTOC(pageTitle, contentSel, backHref) {
   html += `</ul>`;
   sidebar.innerHTML = html;
   sidebar.style.display = 'block';
+  markTocTreeEnds(sidebar);
+  initReadingProgress();
 
-  const links  = sidebar.querySelectorAll('.toc-link');
-  const listEl = sidebar.querySelector('#toc-list-inner');
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        links.forEach(l => l.classList.remove('active'));
-        const active = sidebar.querySelector(`.toc-link[href="#${e.target.id}"]`);
-        if (active) {
-          active.classList.add('active');
-          if (listEl) {
-            const itemTop    = active.parentElement.offsetTop;
-            const listHeight = listEl.clientHeight;
-            listEl.scrollTo({ top: itemTop - listHeight / 2, behavior: 'smooth' });
-          }
-        }
-      }
-    });
-  }, { rootMargin: '-8% 0px -75% 0px' });
-
-  headings.forEach(h => observer.observe(h));
+  initTocSpy(sidebar, headings);
 }
